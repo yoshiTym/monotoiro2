@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="どこにあるかな？">
@@ -22,59 +22,83 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       background-color: #000000;
       font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Meiryo", "Yu Gothic", sans-serif;
+      overflow: hidden;
+    }
+
+    /* 画面全体を安全領域内に収めるラッパー */
+    .app-wrapper {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      padding-top: max(8px, env(safe-area-inset-top));
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+      padding-left: max(8px, env(safe-area-inset-left));
+      padding-right: max(8px, env(safe-area-inset-right));
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
+      gap: 6px;
     }
 
-    /* 4:3スライド比率を維持しつつ画面にフィットさせるコンテナ */
+    /* 4:3スライド比率を維持しつつ、絶対に画面内に収まるステージ */
     .stage {
       position: relative;
-      width: min(100vw, calc((100vh - 56px) * 4 / 3));
-      height: min(calc(100vh - 56px), calc(100vw * 3 / 4));
+      width: min(calc(100vw - 16px), calc((100dvh - 68px) * 4 / 3));
+      height: min(calc(100dvh - 68px), calc((100vw - 16px) * 3 / 4));
+      max-width: 100%;
+      max-height: calc(100% - 52px);
       background-color: #ffffff;
       display: flex;
       flex-direction: column;
       padding: 1.5% 2%;
       box-shadow: 0 0 24px rgba(255, 255, 255, 0.15);
+      overflow: hidden;
     }
 
     /* タイトルバー */
     .app-header {
       text-align: center;
-      font-size: clamp(18px, 3.2vmin, 32px);
+      font-size: clamp(16px, 3vmin, 30px);
       font-weight: bold;
       color: #222222;
-      padding-bottom: 1.2%;
+      padding-bottom: 1%;
       letter-spacing: 0.08em;
       flex-shrink: 0;
+      line-height: 1.2;
     }
 
-    /* 5x5 グリッドテーブル */
+    /* 5x5 グリッドテーブル（はみ出し防止のため min-width/min-height: 0 を指定） */
     .grid-board {
       flex: 1;
       width: 100%;
+      min-width: 0;
+      min-height: 0;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      grid-template-rows: repeat(5, 1fr);
-      gap: 4px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: 3px;
       background-color: #888888;
-      border: 4px solid #888888;
+      border: 3px solid #888888;
     }
 
     .cell {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
       background-color: #ffffff;
-      border: 2px solid #b0b0b0;
+      border: 1.5px solid #b0b0b0;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
       overflow: hidden;
       padding: 6%;
+      margin: 0;
     }
 
     /* 上段カラーヘッダー */
@@ -115,7 +139,7 @@
     }
 
     .cell-number {
-      font-size: clamp(24px, 6.2vmin, 64px);
+      font-size: clamp(18px, 5.5vmin, 60px);
       font-weight: 500;
       color: #222222;
       line-height: 1;
@@ -123,8 +147,11 @@
     }
 
     .cell-illustration {
-      width: 88%;
-      height: 88%;
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: 88%;
+      max-height: 88%;
       object-fit: contain;
       pointer-events: none;
       animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
@@ -143,13 +170,14 @@
 
     /* 下部コントロールバー */
     .controls {
-      height: 48px;
-      width: min(100vw, calc((100vh - 56px) * 4 / 3));
+      height: 42px;
+      width: min(calc(100vw - 16px), calc((100dvh - 68px) * 4 / 3));
+      max-width: 100%;
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 12px;
-      padding: 0 8px;
+      gap: 10px;
+      padding: 0 4px;
       flex-shrink: 0;
     }
 
@@ -158,8 +186,8 @@
       color: #ffffff;
       border: 1px solid #555555;
       border-radius: 8px;
-      padding: 6px 14px;
-      font-size: 14px;
+      padding: 6px 12px;
+      font-size: 13px;
       font-weight: bold;
       cursor: pointer;
       display: flex;
@@ -179,19 +207,21 @@
 </head>
 <body>
 
-  <main class="stage">
-    <header class="app-header">どこにあるかな？</header>
-    <div class="grid-board" id="gridBoard" role="grid" aria-label="どこにあるかな？ 学習ボード"></div>
-  </main>
+  <div class="app-wrapper">
+    <main class="stage">
+      <header class="app-header">どこにあるかな？</header>
+      <div class="grid-board" id="gridBoard" role="grid" aria-label="どこにあるかな？ 学習ボード"></div>
+    </main>
 
-  <footer class="controls">
-    <button type="button" class="ctrl-btn" id="soundToggleBtn" aria-pressed="true">
-      🔊 効果音: ON
-    </button>
-    <button type="button" class="ctrl-btn" id="resetBtn">
-      ↺ すべて数字に戻す
-    </button>
-  </footer>
+    <footer class="controls">
+      <button type="button" class="ctrl-btn" id="soundToggleBtn" aria-pressed="true">
+        🔊 効果音: ON
+      </button>
+      <button type="button" class="ctrl-btn" id="resetBtn">
+        ↺ すべて数字に戻す
+      </button>
+    </footer>
+  </div>
 
   <script>
     (function () {
@@ -209,7 +239,6 @@
         { id: 'car',      name: 'くるま' }
       ];
 
-      // 各イラストのSVG生成（白黒ヘッダー用 / カラー表示用）
       function createIllustrationSVG(itemId, colorObj) {
         const isWhite = !colorObj;
         const main = isWhite ? '#ffffff' : colorObj.hex;
@@ -221,17 +250,12 @@
           case 'umbrella':
             return `
               <svg viewBox="0 0 120 120" class="cell-illustration" aria-hidden="true">
-                <!-- 石突き -->
                 <path d="M60 12 L60 22" stroke="${main}" stroke-width="5" stroke-linecap="round"/>
-                <!-- 柄（J字フック） -->
                 <path d="M60 62 L60 96 C60 105, 47 105, 47 96" fill="none" stroke="${main}" stroke-width="5.5" stroke-linecap="round"/>
-                <!-- 傘の本体 -->
                 <path d="M12 64 C16 32, 40 20, 60 20 C80 20, 104 32, 108 64 Q96 57, 84 64 Q72 57, 60 64 Q48 57, 36 64 Q24 57, 12 64 Z"
                       fill="${main}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
-                <!-- 傘の骨ライン -->
                 <path d="M60 20 C45 32, 38 48, 36 64 M60 20 C75 32, 82 48, 84 64 M60 20 L60 64"
                       fill="none" stroke="${shade}" stroke-width="2"/>
-                <!-- ハイライト -->
                 <path d="M26 46 C32 33, 44 26, 54 24" fill="none" stroke="${light}" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
               </svg>
             `;
@@ -239,18 +263,14 @@
           case 'cup':
             return `
               <svg viewBox="0 0 120 120" class="cell-illustration" aria-hidden="true">
-                <!-- 取っ手 -->
                 <path d="M82 42 L95 42 C106 42, 106 82, 95 82 L80 82"
                       fill="none" stroke="${main}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
                 <path d="M82 42 L95 42 C106 42, 106 82, 95 82 L80 82"
                       fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
-                <!-- 本体 -->
                 <path d="M24 32 L84 32 L80 88 C79 97, 68 102, 54 102 C40 102, 29 97, 28 88 Z"
                       fill="${main}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
-                <!-- 飲み口（上部の楕円） -->
                 <ellipse cx="54" cy="32" rx="30" ry="8" fill="${shade}" stroke="${stroke}" stroke-width="2.2"/>
                 <ellipse cx="54" cy="33" rx="26" ry="5.5" fill="${isWhite ? '#e6e6e6' : '#ffffff'}" opacity="0.85"/>
-                <!-- 縦のハイライト -->
                 <path d="M33 44 L35 84" stroke="${light}" stroke-width="4.5" stroke-linecap="round" opacity="0.75"/>
               </svg>
             `;
@@ -258,26 +278,19 @@
           case 'shoes':
             return `
               <svg viewBox="0 0 120 120" class="cell-illustration" aria-hidden="true">
-                <!-- 奥の靴（右上） -->
                 <g transform="translate(8, -10)">
                   <path d="M38 42 C42 32, 54 30, 62 36 L88 52 C98 58, 102 68, 92 73 L46 73 C36 73, 34 55, 38 42 Z"
                         fill="${main}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
-                  <!-- ソール -->
                   <path d="M36 69 L95 69 C96 74, 92 77, 86 77 L44 77 C37 77, 35 73, 36 69 Z"
                         fill="#ffffff" stroke="${stroke}" stroke-width="2"/>
-                  <!-- 靴ひも -->
                   <path d="M58 43 L66 39 M65 48 L73 44 M72 53 L80 49" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
                 </g>
-                <!-- 手前の靴（左下） -->
                 <g transform="translate(-8, 16)">
                   <path d="M26 52 C30 42, 42 40, 50 46 L78 62 C88 68, 92 78, 82 83 L34 83 C24 83, 22 65, 26 52 Z"
                         fill="${main}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
-                  <!-- ソール -->
                   <path d="M24 79 L85 79 C86 84, 82 87, 76 87 L32 87 C25 87, 23 83, 24 79 Z"
                         fill="#ffffff" stroke="${stroke}" stroke-width="2"/>
-                  <!-- 履き口 -->
                   <ellipse cx="40" cy="48" rx="9" ry="5" transform="rotate(-18 40 48)" fill="${shade}" stroke="${stroke}" stroke-width="1.8"/>
-                  <!-- 靴ひも -->
                   <path d="M48 53 L56 49 M55 58 L63 54 M62 63 L70 59" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
                 </g>
               </svg>
@@ -286,21 +299,15 @@
           case 'car':
             return `
               <svg viewBox="0 0 120 120" class="cell-illustration" aria-hidden="true">
-                <!-- 車体上部（ルーフ） -->
                 <path d="M36 56 L48 38 L82 38 L94 56 Z"
                       fill="${main}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
-                <!-- 窓ガラス -->
                 <path d="M42 54 L50 41 L64 41 L64 54 Z" fill="#dff2ff" stroke="${stroke}" stroke-width="1.8"/>
                 <path d="M68 54 L68 41 L80 41 L89 54 Z" fill="#dff2ff" stroke="${stroke}" stroke-width="1.8"/>
-                <!-- 車体下部（ボディ） -->
                 <path d="M10 68 C10 60, 18 56, 32 56 L98 56 C106 56, 110 61, 110 68 L110 77 L10 77 Z"
                       fill="${main}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
-                <!-- バンパー・ライト -->
                 <rect x="8" y="72" width="104" height="6" rx="3" fill="#e0e0e0" stroke="${stroke}" stroke-width="1.8"/>
                 <circle cx="14" cy="64" r="3.5" fill="#fff59d" stroke="${stroke}" stroke-width="1.5"/>
-                <!-- ドアライン -->
                 <line x1="66" y1="56" x2="66" y2="72" stroke="${shade}" stroke-width="2"/>
-                <!-- タイヤ（前・後） -->
                 <circle cx="32" cy="79" r="12" fill="#222222" stroke="#ffffff" stroke-width="2"/>
                 <circle cx="32" cy="79" r="5.5" fill="#cccccc"/>
                 <circle cx="88" cy="79" r="12" fill="#222222" stroke="#ffffff" stroke-width="2"/>
@@ -310,7 +317,6 @@
         }
       }
 
-      // Web Audio API による効果音
       let soundEnabled = true;
       let audioCtx = null;
 
@@ -330,10 +336,9 @@
           const gain = audioCtx.createGain();
 
           if (type === 'reveal') {
-            // イラスト表示時：明るい2音チャイム（ピンポン風）
             osc.type = 'sine';
-            osc.frequency.setValueAtTime(659.25, now);        // E5
-            osc.frequency.setValueAtTime(880.00, now + 0.08); // A5
+            osc.frequency.setValueAtTime(659.25, now);
+            osc.frequency.setValueAtTime(880.00, now + 0.08);
             gain.gain.setValueAtTime(0.18, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
             osc.connect(gain);
@@ -341,7 +346,6 @@
             osc.start(now);
             osc.stop(now + 0.29);
           } else {
-            // 数字に戻す時：軽やかなポップ音
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(520, now);
             osc.frequency.exponentialRampToValueAtTime(280, now + 0.12);
@@ -352,16 +356,12 @@
             osc.start(now);
             osc.stop(now + 0.14);
           }
-        } catch (e) {
-          // 音声再生非対応環境では無視
-        }
+        } catch (e) {}
       }
 
       const board = document.getElementById('gridBoard');
       const cardElements = [];
 
-      // 5x5 グリッド生成
-      // 1行目: 左上空白 + 4色の見出し
       const cornerCell = document.createElement('div');
       cornerCell.className = 'cell';
       board.appendChild(cornerCell);
@@ -376,7 +376,6 @@
         board.appendChild(headerCell);
       });
 
-      // 2〜5行目: 左列アイテム見出し + 数字カード(1〜16)
       let num = 1;
       ITEMS.forEach(item => {
         const itemHeader = document.createElement('div');
@@ -422,7 +421,6 @@
         });
       });
 
-      // すべて数字に戻すボタン
       document.getElementById('resetBtn').addEventListener('click', () => {
         let anyChanged = false;
         cardElements.forEach(card => {
@@ -437,7 +435,6 @@
         }
       });
 
-      // 効果音ON/OFF切り替えボタン
       const soundBtn = document.getElementById('soundToggleBtn');
       soundBtn.addEventListener('click', () => {
         soundEnabled = !soundEnabled;
